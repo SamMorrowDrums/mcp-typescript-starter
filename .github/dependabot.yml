@@ -26,3 +26,8 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      # @types/node tracks the minimum supported runtime (engines: node >=24),
+      # so major bumps would expose APIs unavailable on Node 24.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
