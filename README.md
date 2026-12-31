@@ -21,7 +21,7 @@ A feature-complete Model Context Protocol (MCP) server template in TypeScript. T
 | **Tools** | `hello` | Basic tool with annotations |
 | | `get_weather` | Tool with structured output schema |
 | | `ask_llm` | Tool that invokes LLM sampling |
-| | `long_task` | Tool with 5-second progress updates |
+| | `long_task` | Five one-second steps with optional progress updates |
 | | `load_bonus_tool` | Dynamically loads a new tool |
 | **Resources** | `info://about` | Static informational resource |
 | | `file://example.md` | File-based markdown resource |
@@ -149,7 +149,7 @@ npx @modelcontextprotocol/inspector -- npx tsx src/stdio.ts
 1. Start Inspector before connecting your IDE/client
 2. Use the "Logs" tab to see exact request/response payloads
 3. Test tool annotations are exposed correctly
-4. Verify progress notifications appear for `long_task`
+4. Request progress when calling `long_task` and check the final update reaches 100%
 
 ## 📖 Feature Examples
 
@@ -187,20 +187,17 @@ server.resourceTemplate(
 
 ### Tool with Progress Updates
 
-```typescript
-server.tool(
-  "long_task",
-  { title: "Long Task" },
-  { taskName: z.string() },
-  async ({ taskName }, { sendProgress }) => {
-    for (let i = 0; i < 5; i++) {
-      await sendProgress({ progress: i / 5, total: 1.0 });
-      await sleep(1000);
-    }
-    return { content: [{ type: "text", text: "Done!" }] };
-  }
-);
+To see progress, include a token in the `tools/call` parameters. Use a different token for each active call.
+
+```json
+{
+  "name": "long_task",
+  "arguments": { "taskName": "example", "steps": 2 },
+  "_meta": { "progressToken": 0 }
+}
 ```
+
+The [handler](src/tools.ts) sends `notifications/progress` with token `0` at 0, 0.5 and 1. Omit the token to get just the tool result.
 
 ## 🔐 Environment Variables
 

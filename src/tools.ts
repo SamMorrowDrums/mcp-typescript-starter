@@ -196,18 +196,22 @@ function registerLongTaskTool(server: McpServer): void {
     },
     async ({ taskName, steps }, ctx) => {
       const numSteps = steps ?? 5;
+      const progressToken = ctx.mcpReq._meta?.progressToken;
 
-      for (let i = 0; i < numSteps; i++) {
+      const reportProgress = async (progress: number, message: string) => {
+        if (progressToken === undefined) return;
+
         await ctx.mcpReq.notify({
           method: 'notifications/progress',
-          params: {
-            progressToken: 'long_task',
-            progress: i / numSteps,
-            total: 1.0,
-          },
+          params: { progressToken, progress, total: 1, message },
         });
+      };
+
+      for (let i = 0; i < numSteps; i++) {
+        await reportProgress(i / numSteps, `Step ${i + 1}/${numSteps}`);
         await new Promise((resolve) => setTimeout(resolve, 1000));
       }
+      await reportProgress(1, 'Complete!');
 
       return {
         content: [
